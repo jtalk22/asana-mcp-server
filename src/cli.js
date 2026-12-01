@@ -1,12 +1,11 @@
 #!/usr/bin/env node
 // asana-mcp CLI: --doctor | --setup | --tools | --version | --help | (default) run the stdio server.
-import { execFileSync } from 'node:child_process';
 import { readFileSync, writeFileSync, existsSync, mkdirSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
 import { createInterface } from 'node:readline/promises';
-import { config, loadPat, resolvePat, detectWorkspace, ASANA_BASE } from '../lib/config.js';
-import { TOOLS, ANNOTATION_COUNTS, filterTools } from '../lib/tools.js';
+import { config, resolvePat, detectWorkspace, storePatInKeychain, ASANA_BASE } from '../lib/config.js';
+import { ANNOTATION_COUNTS, filterTools } from '../lib/tools.js';
 
 const VERSION = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf-8')).version;
 const args = process.argv.slice(2);
@@ -69,8 +68,7 @@ async function setup() {
   if (me.errors) { console.error('Token rejected:', me.errors.map((e) => e.message).join('; ')); process.exit(1); }
   const service = process.env.ASANA_MCP_KEYCHAIN_SERVICE || 'asana-mcp';
   if (process.platform === 'darwin' && !has('--file')) {
-    try { execFileSync('security', ['delete-generic-password', '-s', service], { stdio: 'ignore' }); } catch {}
-    execFileSync('security', ['add-generic-password', '-s', service, '-a', 'asana-mcp', '-w', pat, '-U'], { stdio: 'ignore' });
+    storePatInKeychain(service, pat);
     console.log(`Stored in macOS Keychain (service "${service}") for ${me.data.name} <${me.data.email}>.`);
   } else {
     const p = process.env.ASANA_MCP_CONFIG || join(homedir(), '.asana-mcp.json');
